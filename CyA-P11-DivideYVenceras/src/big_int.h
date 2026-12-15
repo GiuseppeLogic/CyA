@@ -95,7 +95,7 @@ class BigInt {
   // =========================================================================
   // cota_hibrida = 1 por defecto (Karatsuba puro). Si se pasa otro valor con -n,
   // actúa como Karatsuba híbrido.
-  BigInt MultiplicarKaratsuba(const BigInt& otro, size_t cota_hibrida = 1) const;
+  BigInt MultiplicarKaratsuba(const BigInt& otro, size_t& llamadas, size_t cota_hibrida = 1) const;
 
   // Tercer algoritmo opcional (Multiplicación Rusa / Campesina).
   BigInt MultiplicarRusa(const BigInt& otro) const;

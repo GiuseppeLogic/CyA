@@ -332,45 +332,34 @@ std::pair<BigInt, BigInt> BigInt::Dividir(size_t punto_corte) const {
  * @brief Algoritmo de Karatsuba (Divide y Vencerás) con soporte híbrido.
  * Complejidad temporal: T(n) = 3*T(n/2) + O(n) => O(n^(log2(3))) ≈ O(n^1.585).
  */
-BigInt BigInt::MultiplicarKaratsuba(const BigInt& otro, size_t cota_hibrida) const {
-  // Caso base trivial: si alguno es 0, devolvemos 0 inmediatamente.
+BigInt BigInt::MultiplicarKaratsuba(const BigInt& otro, size_t& llamadas, size_t cota_hibrida) const {
   if (EsCero() || otro.EsCero()) {
     return BigInt(0ULL);
   }
 
-  // Tomamos el tamaño del operando más largo para dividir ambos por la misma potencia 10^mitad.
   size_t max_digitos{std::max(digitos_.size(), otro.digitos_.size())};
 
-  // CASO BASE DE LA RECURSIÓN:
-  // - En Karatsuba estándar (cota_hibrida == 1), para cuando ambos tienen 1 dígito.
-  // - En Karatsuba híbrido (-n <cota>), para cuando el tamaño baja hasta <cota>
-  //   y resuelve el subproblema con la multiplicación clásica O(n^2) (más rápida
-  //   en tamaños pequeños al evitar la sobrecarga de llamadas recursivas y copias).
+  // Caso base: no hay más llamadas recursivas
   if (max_digitos <= cota_hibrida) {
     return (*this) * otro;
   }
 
-  // Punto de corte m = floor(n / 2)
-  size_t mitad{max_digitos / 2};
+  // Cada vez que dividimos el problema, sumamos 3 llamadas recursivas (o ++llamadas por cada nivel)
+  llamadas += 3;
 
-  // 1. DIVIDIR: descomponemos x = x1*10^m + x0  e  y = y1*10^m + y0
+  size_t mitad{max_digitos / 2};
   auto partes_x{Dividir(mitad)};
   auto partes_y{otro.Dividir(mitad)};
 
-  const BigInt& x1{partes_x.first};   // Mitad alta de x
-  const BigInt& x0{partes_x.second};  // Mitad baja de x
-  const BigInt& y1{partes_y.first};   // Mitad alta de y
-  const BigInt& y0{partes_y.second};  // Mitad baja de y
+  const BigInt& x1{partes_x.first};
+  const BigInt& x0{partes_x.second};
+  const BigInt& y1{partes_y.first};
+  const BigInt& y0{partes_y.second};
 
-  // 2. CONQUISTAR (3 llamadas recursivas en lugar de las 4 del método tradicional):
-  //    - z2 = x1 * y1  (coeficiente de 10^(2m))
-  //    - z0 = x0 * y0  (término independiente)
-  //    - z1 = (x1 + x0)*(y1 + y0) - z2 - z0  (truco de Gauss/Karatsuba: equivale a x1*y0 + x0*y1)
-  BigInt z2{x1.MultiplicarKaratsuba(y1, cota_hibrida)};
-  BigInt z0{x0.MultiplicarKaratsuba(y0, cota_hibrida)};
-  BigInt z1{(x1 + x0).MultiplicarKaratsuba(y1 + y0, cota_hibrida) - z2 - z0};
+  BigInt z2{x1.MultiplicarKaratsuba(y1, llamadas, cota_hibrida)};
+  BigInt z0{x0.MultiplicarKaratsuba(y0, llamadas, cota_hibrida)};
+  BigInt z1{(x1 + x0).MultiplicarKaratsuba(y1 + y0, llamadas, cota_hibrida) - z2 - z0};
 
-  // 3. COMBINAR: reconstruimos el resultado final = z2 * 10^(2m) + z1 * 10^m + z0
   return z2.DesplazarIzquierda(2 * mitad) + z1.DesplazarIzquierda(mitad) + z0;
 }
 

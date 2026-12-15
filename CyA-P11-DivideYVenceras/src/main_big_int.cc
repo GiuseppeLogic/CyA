@@ -122,13 +122,13 @@ int main(int argc, char* argv[]) {
   // 3. EJECUCIÓN DEL ALGORITMO Y MEDICIÓN DE TIEMPO
   // =========================================================================
   BigInt resultado;
-  
-  // Tomamos la marca de tiempo JUSTO ANTES de multiplicar (excluyendo lectura/generación).
+  size_t llamadas{0};
+
   auto inicio{std::chrono::high_resolution_clock::now()};
 
   switch (algoritmo) {
     case AlgoritmoMultiplicacion::kKaratsuba:
-      resultado = factor_x.MultiplicarKaratsuba(factor_y, cota_hibrida);
+      resultado = factor_x.MultiplicarKaratsuba(factor_y, llamadas, cota_hibrida);
       break;
     case AlgoritmoMultiplicacion::kClasica:
       resultado = factor_x * factor_y;
@@ -138,23 +138,18 @@ int main(int argc, char* argv[]) {
       break;
   }
 
-  // Tomamos la marca de tiempo JUSTO DESPUÉS de terminar el algoritmo.
   auto fin{std::chrono::high_resolution_clock::now()};
-  
-  // Calculamos la diferencia convertida a milisegundos con decimales (double).
   std::chrono::duration<double, std::milli> duracion_ms{fin - inicio};
 
-  // =========================================================================
-  // 4. EMISIÓN DE RESULTADOS
-  // =========================================================================
-  // Primero imprimimos siempre el resultado puro (requisito indispensable para que
-  // "diff - n1_x_n2.dat" funcione sin fallos cuando no se pasa -t).
   std::cout << resultado << "\n";
 
-  // Si el usuario pidió medir el tiempo (-t), lo imprimimos en la línea siguiente.
   if (mostrar_tiempo) {
     std::cout << std::fixed << std::setprecision(4)
               << "Tiempo de ejecucion: " << duracion_ms.count() << " ms\n";
+  }
+
+  if (algoritmo == AlgoritmoMultiplicacion::kKaratsuba) {
+    std::cout << "Llamadas recursivas: " << llamadas << "\n";
   }
 
   return 0;
